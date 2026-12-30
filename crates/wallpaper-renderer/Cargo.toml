@@ -1,0 +1,14 @@
+[package]
+name = "wallpaper-renderer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Rendering abstraction: static, video and animated wallpaper playback."
+
+[dependencies]
+wallpaper-core = { path = "../wallpaper-core" }
+wallpaper-settings = { path = "../wallpaper-settings" }
+windows-platform = { path = "../windows-platform" }
+thiserror.workspace = true
+tracing.workspace = true

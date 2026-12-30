@@ -1,0 +1,41 @@
+[package]
+name = "wallpaper-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Tauri application: commands, events, tray and user interaction."
+
+[lib]
+name = "wallpaper_ui_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "cloudy-wallpaper-engine"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+wallpaper-core = { path = "../wallpaper-core" }
+wallpaper-settings = { path = "../wallpaper-settings" }
+wallpaper-library = { path = "../wallpaper-library" }
+wallpaper-playlists = { path = "../wallpaper-playlists" }
+wallpaper-renderer = { path = "../wallpaper-renderer" }
+windows-platform = { path = "../windows-platform" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tokio.workspace = true
+chrono.workspace = true
+rand = "0.9"
+rfd = "0.15"
+reqwest = { version = "0.12", default-features = false }
+regex = "1"
+base64 = "0.22"
+image = "0.25"
+tracing-appender = "0.2"

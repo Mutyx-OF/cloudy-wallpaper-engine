@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/wallpaper-core",
+    "crates/wallpaper-settings",
+    "crates/wallpaper-library",
+    "crates/wallpaper-playlists",
+    "crates/wallpaper-renderer",
+    "crates/windows-platform",
+    "crates/wallpaper-ui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["MutyX"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+toml = "0.9"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+panic = "abort"

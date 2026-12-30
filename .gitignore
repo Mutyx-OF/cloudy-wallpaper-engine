@@ -1,0 +1,25 @@
+# Rust
+target/
+Cargo.lock.orig
+
+# Node
+node_modules/
+dist/
+
+# Editor / OS
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store
+
+# Local env
+.env
+.env.local
+
+# Tool folders
+.freebuff/
+.cloud-attachments/
+
+# Tauri generated schemas
+crates/wallpaper-ui/gen/schemas/

@@ -1,0 +1,315 @@
+@import "tailwindcss";
+
+/*
+  Cloudy design system.
+  Values are taken from the reference mockup (Main.dc.html): dark shell,
+  violet/cyan MutyX branding, Manrope typography, 10–16px radii, subtle
+  1px borders, restrained gradients.
+*/
+@theme {
+  --font-sans: "Manrope", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+
+  /* Surfaces (Cloudy Blue: deep night blue, like the Cloudy box art) */
+  --color-ink: #030817;
+  --color-shell: #06122b;
+  --color-sidebar: #050e22;
+  --color-surface: #0a1a38;
+  --color-elevated: #0c2145;
+  --color-hover: #102b59;
+
+  /* Borders */
+  --color-line: #16315e;
+  --color-line-strong: #1e4279;
+  --color-line-soft: #0f254a;
+
+  /* Brand */
+  --color-violet: #5b7cff;
+  --color-violet-deep: #3b4fe0;
+  --color-violet-soft: #8fb0ff;
+  --color-primary: #2563eb;
+  --color-primary-line: #6ea8ff;
+  --color-primary-dim: #1b3e8c;
+  --color-cyan: #35dcff;
+  --color-cyan-soft: #8ae9ff;
+
+  /* Text */
+  --color-text: #eaf2ff;
+  --color-muted: #9fb6dd;
+  --color-dim: #8ba3cd;
+  --color-faint: #b9cceb;
+
+  /* Semantic */
+  --color-danger: #f87171;
+  --color-success: #34d399;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-card: 14px;
+  --radius-hero: 16px;
+
+  /* Elevation */
+  --shadow-card: 0 14px 30px rgba(0, 0, 0, 0.5);
+  --shadow-shell: 0 30px 80px rgba(0, 0, 0, 0.6);
+  --shadow-primary: 0 6px 22px rgba(37, 99, 235, 0.45);
+}
+
+/* Theme: Violet (the original dark violet and cyan palette) */
+html[data-theme="violet"] {
+  --color-ink: #08080c;
+  --color-shell: #101016;
+  --color-sidebar: #131219;
+  --color-surface: #191821;
+  --color-elevated: #1a1922;
+  --color-hover: #211c35;
+  --color-line: #2b2a37;
+  --color-line-strong: #35324a;
+  --color-line-soft: #24232f;
+  --color-violet: #8b5cf6;
+  --color-violet-deep: #6d28d9;
+  --color-violet-soft: #a78bfa;
+  --color-primary: #7038e0;
+  --color-primary-line: #a78bfa;
+  --color-primary-dim: #4c3d80;
+  --color-cyan: #22d3ee;
+  --color-cyan-soft: #67e8f9;
+  --color-text: #f2f1f8;
+  --color-muted: #a5a2b8;
+  --color-dim: #9b98ad;
+  --color-faint: #b9b6ca;
+  --shadow-primary: 0 6px 22px rgba(124, 58, 237, 0.45);
+}
+
+/* Theme: Aurora (dark green with mint and cyan glows) */
+html[data-theme="aurora"] {
+  --color-ink: #04120f;
+  --color-shell: #071a16;
+  --color-sidebar: #061612;
+  --color-surface: #0b221d;
+  --color-elevated: #0c2822;
+  --color-hover: #10332b;
+  --color-line: #184038;
+  --color-line-strong: #1f5348;
+  --color-line-soft: #12332c;
+  --color-violet: #10b981;
+  --color-violet-deep: #047857;
+  --color-violet-soft: #6ee7b7;
+  --color-primary: #0b9a6c;
+  --color-primary-line: #6ee7b7;
+  --color-primary-dim: #1f5c48;
+  --color-cyan: #22d3ee;
+  --color-cyan-soft: #67e8f9;
+  --color-text: #ecfdf5;
+  --color-muted: #9cc9bd;
+  --color-dim: #8ab8ac;
+  --color-faint: #b6dcd2;
+  --shadow-primary: 0 6px 22px rgba(11, 154, 108, 0.45);
+}
+
+/* Theme: Sunset (warm dark brown with orange and rose) */
+html[data-theme="sunset"] {
+  --color-ink: #140a08;
+  --color-shell: #1c100d;
+  --color-sidebar: #190e0b;
+  --color-surface: #261613;
+  --color-elevated: #2a1916;
+  --color-hover: #35201b;
+  --color-line: #3f2a24;
+  --color-line-strong: #52372f;
+  --color-line-soft: #32201b;
+  --color-violet: #f97316;
+  --color-violet-deep: #c2410c;
+  --color-violet-soft: #fdba74;
+  --color-primary: #ea580c;
+  --color-primary-line: #fdba74;
+  --color-primary-dim: #7c3a1d;
+  --color-cyan: #fb7185;
+  --color-cyan-soft: #fda4af;
+  --color-text: #fff7ed;
+  --color-muted: #d3b1a3;
+  --color-dim: #c09e90;
+  --color-faint: #e3c7bb;
+  --shadow-primary: 0 6px 22px rgba(234, 88, 12, 0.45);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-ink);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    transition:
+      background-color 0.18s,
+      filter 0.18s,
+      border-color 0.18s,
+      color 0.18s;
+  }
+
+  button:hover {
+    filter: brightness(1.12);
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    filter: none;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+  }
+
+  ::selection {
+    background: rgba(37, 99, 235, 0.35);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(53, 220, 255, 0.6);
+    outline-offset: 1px;
+  }
+
+  /* Thin, dark scrollbars that match the shell */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border-radius: 8px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--color-primary-dim);
+    background-clip: content-box;
+    border: 3px solid transparent;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Card hover lift, matching the mockup's .card behaviour. */
+.card-lift {
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card);
+}
+
+/* Shimmer used by skeleton loading states. */
+.skeleton {
+  background: linear-gradient(90deg, var(--color-surface) 25%, var(--color-elevated) 50%, var(--color-surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Page transition used by the router-less navigation. */
+.page-enter {
+  animation: page-enter 0.22s ease-out;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Toast notifications. */
+.toast-enter {
+  animation: toast-enter 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Tooltip: appears after a short delay on hover. */
+.tooltip-host {
+  position: relative;
+}
+
+.tooltip-host .tooltip-bubble {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.15s ease 0.35s,
+    visibility 0s linear 0.5s;
+  pointer-events: none;
+}
+
+.tooltip-host:hover .tooltip-bubble {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.15s ease 0.35s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-lift,
+  .card-lift:hover,
+  button,
+  .page-enter,
+  .toast-enter,
+  .skeleton {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}

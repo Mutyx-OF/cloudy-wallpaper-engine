@@ -1,0 +1,17 @@
+[package]
+name = "wallpaper-playlists"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Playlist management, scheduling, shuffle and repeat."
+
+[dependencies]
+wallpaper-core = { path = "../wallpaper-core" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+rand = "0.9"
