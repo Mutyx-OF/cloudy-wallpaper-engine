@@ -13,6 +13,9 @@ dist/
 Thumbs.db
 .DS_Store
 
+# Signing keys
+.signing/
+
 # Local env
 .env
 .env.local

@@ -22,6 +22,7 @@
 //! frame (a few milliseconds), and sleeps are done by the caller.
 
 use std::ffi::c_void;
+use std::io::Seek;
 use std::path::Path;
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicI32, Ordering};
@@ -173,6 +174,8 @@ pub struct VideoEngine {
     out_height: u32,
 
     url: String,
+    /// Local file being played (used to read its codec for error messages).
+    path: Option<std::path::PathBuf>,
     reader: Option<IMFSourceReader>,
     video_stream: u32,
     processor: Option<Processor>,
@@ -343,6 +346,7 @@ impl VideoEngine {
             out_width,
             out_height,
             url: String::new(),
+            path: None,
             reader: None,
             video_stream: 0,
             processor: None,
@@ -376,6 +380,7 @@ impl VideoEngine {
     pub fn open(&mut self, path: &Path) -> Result<(), PlatformError> {
         let url = file_url(path)?;
         self.url = url.clone();
+        self.path = Some(path.to_path_buf());
         self.restart_reader()?;
         // The audio-only engine rejects files without a sound track (error 4),
         // so only create it when the file really has an audio stream.
@@ -436,8 +441,9 @@ impl VideoEngine {
             attributes.SetUnknown(&MF_SOURCE_READER_D3D_MANAGER, &self.device_manager)?;
 
             let url_wide: Vec<u16> = self.url.encode_utf16().chain(std::iter::once(0)).collect();
-            let reader =
-                MFCreateSourceReaderFromURL(PCWSTR(url_wide.as_ptr()), &attributes)?;
+            let path = self.path.as_deref();
+            let reader = MFCreateSourceReaderFromURL(PCWSTR(url_wide.as_ptr()), &attributes)
+                .map_err(|err| describe_media_error(err, path))?;
 
             // Find the first video stream and disable audio/video others so
             // the reader never decodes sound (the audio engine handles it).
@@ -475,7 +481,9 @@ impl VideoEngine {
             let media_type: IMFMediaType = MFCreateMediaType()?;
             media_type.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
             media_type.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_NV12)?;
-            reader.SetCurrentMediaType(video_stream, None, &media_type)?;
+            reader
+                .SetCurrentMediaType(video_stream, None, &media_type)
+                .map_err(|err| describe_media_error(err, path))?;
 
             if nominal_range == 0 {
                 if let Ok(current) = reader.GetCurrentMediaType(video_stream) {
@@ -1142,6 +1150,110 @@ pub fn capture_video_frame(path: &Path, at_ms: u64) -> Result<VideoFrame, Platfo
     }
 }
 
+/// Video codec name for the sample-entry fourcc codes used by MP4 and WebM.
+fn codec_name_for_fourcc(fourcc: &[u8; 4]) -> Option<&'static str> {
+    match fourcc {
+        b"avc1" | b"avc3" => Some("H.264"),
+        b"hvc1" | b"hev1" => Some("HEVC (H.265)"),
+        b"av01" => Some("AV1"),
+        b"vp09" => Some("VP9"),
+        b"vp08" => Some("VP8"),
+        b"mp4v" => Some("MPEG-4 Part 2"),
+        _ => None,
+    }
+}
+
+/// Best-effort codec name of the first video stream in `path`, read from the
+/// file's own headers (WebM `CodecID` or MP4 `stsd` sample entry). `None` when
+/// the container is not recognised. Only used to build a helpful error message.
+pub fn detect_video_codec(path: &Path) -> Option<&'static str> {
+    // WebM/Matroska: the video CodecID is an ASCII string near the start.
+    if let Ok(mut file) = std::fs::File::open(path) {
+        let mut head = vec![0u8; 128 * 1024];
+        let n = std::io::Read::read(&mut file, &mut head).unwrap_or(0);
+        head.truncate(n);
+        for (needle, name) in [
+            (&b"V_VP9"[..], "VP9"),
+            (&b"V_AV1"[..], "AV1"),
+            (&b"V_VP8"[..], "VP8"),
+            (&b"V_MPEGH/ISO/HEVC"[..], "HEVC (H.265)"),
+            (&b"V_MPEG4/ISO/AVC"[..], "H.264"),
+        ] {
+            if head.windows(needle.len()).any(|w| w == needle) {
+                return Some(name);
+            }
+        }
+    }
+    // MP4/MOV: the first entry of the video sample description (`stsd`).
+    // `stsd` has 8 bytes of header data before the entry, and the entry has a
+    // 4-byte size before its 4-byte format code: format sits 16 bytes after
+    // the `stsd` type name.
+    let mut file = std::fs::File::open(path).ok()?;
+    let len = file.metadata().ok()?.len();
+    let mut offset = 0u64;
+    let mut chunk = vec![0u8; 1 << 20];
+    while offset < len {
+        file.seek(std::io::SeekFrom::Start(offset)).ok()?;
+        let want = chunk.len().min((len - offset) as usize);
+        let n = std::io::Read::read(&mut file, &mut chunk[..want]).unwrap_or(0);
+        if n < 20 {
+            break;
+        }
+        let data = &chunk[..n];
+        let mut from = 0usize;
+        while let Some(pos) = data[from..].windows(4).position(|w| w == b"stsd") {
+            let entry = from + pos + 16;
+            if entry + 4 > n {
+                break;
+            }
+            let fourcc: [u8; 4] = [data[entry], data[entry + 1], data[entry + 2], data[entry + 3]];
+            if let Some(name) = codec_name_for_fourcc(&fourcc) {
+                return Some(name);
+            }
+            from = from + pos + 4;
+        }
+        if n < want {
+            break;
+        }
+        // Keep 19 bytes of overlap so a header split across chunks is found.
+        offset += (n as u64) - 19;
+    }
+    None
+}
+
+/// Turn a Media Foundation failure into a clear message for the user.
+/// `0xC00D5212` (MF_E_TOPO_CODEC_NOT_FOUND) means Windows has no decoder for
+/// the file's video codec, for example HEVC or AV1 without the Microsoft
+/// Store extension (or any codec on Windows 'N' without the Media Feature
+/// Pack).
+fn describe_media_error(err: windows::core::Error, path: Option<&Path>) -> PlatformError {
+    if err.code().0 as u32 == 0xC00D_5212 {
+        let codec = path.and_then(detect_video_codec);
+        let what = match codec {
+            Some(name) => format!("This video uses {name}."),
+            None => "This video uses a codec that this PC cannot decode.".to_string(),
+        };
+        let hint = match codec {
+            Some("HEVC (H.265)") => {
+                "Install \"HEVC Video Extensions\" from the Microsoft Store, or use an H.264 video."
+            }
+            Some("AV1") => {
+                "Install \"AV1 Video Extension\" from the Microsoft Store, or use an H.264 video."
+            }
+            Some("VP9" | "VP8") => {
+                "Install \"Web Media Extensions\" from the Microsoft Store, or use an H.264 video."
+            }
+            _ => {
+                "Install the missing codec from the Microsoft Store (HEVC Video Extensions, AV1 Video Extension or Web Media Extensions), or use an H.264 video."
+            }
+        };
+        return PlatformError::Media(format!(
+            "{what} {hint} On Windows 'N' editions, install the Media Feature Pack. (0xC00D5212)"
+        ));
+    }
+    PlatformError::Win32(err)
+}
+
 /// Pull the decoded D3D11 texture out of a source-reader sample.
 fn texture_from_sample(sample: &IMFSample) -> Result<ID3D11Texture2D, String> {
     // SAFETY: the sample owns its buffer; the DXGI buffer exposes the
@@ -1247,6 +1359,30 @@ mod tests {
     fn missing_file_is_an_io_error() {
         let err = file_url(Path::new(r"C:\definitely\not\here.mp4")).unwrap_err();
         assert!(matches!(err, PlatformError::Io(_)));
+    }
+
+    #[test]
+    fn detects_codec_from_fake_mp4_and_webm_headers() {
+        let dir = std::env::temp_dir().join("cloudy codec test");
+        let _ = std::fs::create_dir_all(&dir);
+
+        let mp4 = dir.join("hevc.bin");
+        let mut data = vec![0u8; 4];
+        data.extend_from_slice(b"stsd");
+        data.extend_from_slice(&[0u8; 12]);
+        data.extend_from_slice(b"hvc1");
+        std::fs::write(&mp4, &data).unwrap();
+        assert_eq!(detect_video_codec(&mp4), Some("HEVC (H.265)"));
+
+        let webm = dir.join("av1.bin");
+        std::fs::write(&webm, b"\x1a\x45\xdf\xa3...V_AV1...").unwrap();
+        assert_eq!(detect_video_codec(&webm), Some("AV1"));
+
+        let unknown = dir.join("plain.bin");
+        std::fs::write(&unknown, b"not a video").unwrap();
+        assert_eq!(detect_video_codec(&unknown), None);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

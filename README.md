@@ -5,7 +5,7 @@ A beautiful, lightweight, free and open-source wallpaper engine for **Windows 10
 ![License: MIT](https://img.shields.io/badge/license-MIT-8b5cf6)
 ![Tauri 2](https://img.shields.io/badge/Tauri-2-22d3ee)
 
-> ⚠️ **Early preview (v0.1.0)** — static wallpapers, video wallpapers, library,
+> ⚠️ **Early preview (v0.1.1)** — static wallpapers, video wallpapers, library,
 > playlists, rotation and resource-aware pausing are working today. Animated
 > GIF wallpapers are still *planned*, not faked: the engine reports
 > `RenderError::Unavailable` for them until that backend lands.
