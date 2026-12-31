@@ -215,6 +215,10 @@ export const onRotationChanged = (cb: (status: RotationStatus) => void): Promise
 export const onNavigate = (cb: (page: string) => void): Promise<UnlistenFn> =>
   listen<string>("navigate", (e) => cb(e.payload));
 
+/** Fires when an HEVC video is being converted to H.264 before playback. */
+export const onVideoConverting = (cb: () => void): Promise<UnlistenFn> =>
+  listen("video-converting", () => cb());
+
 export const onMonitorsChanged = (cb: () => void): Promise<UnlistenFn> =>
   listen("engine-event", (e) => {
     const payload = e.payload as EngineEvent;

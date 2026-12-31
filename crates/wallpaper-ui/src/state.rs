@@ -47,6 +47,8 @@ pub struct AppState {
     pub host: Mutex<RendererHost>,
     /// Playlist rotation scheduler cursor.
     pub rotation: Mutex<crate::rotation::RotationState>,
+    /// Runs HEVC to H.264 conversions one at a time.
+    pub transcode_lock: Mutex<()>,
 }
 
 impl AppState {
@@ -75,6 +77,7 @@ impl AppState {
             engine: EngineCoordinator::new(),
             host: Mutex::new(RendererHost::new()),
             rotation: Mutex::new(crate::rotation::RotationState::default()),
+            transcode_lock: Mutex::new(()),
         }
     }
 

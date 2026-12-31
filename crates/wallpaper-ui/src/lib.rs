@@ -9,6 +9,7 @@ mod logging;
 mod policy;
 mod rotation;
 mod state;
+mod transcode;
 mod tray;
 
 use tauri::{Emitter, Manager};

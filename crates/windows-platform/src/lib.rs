@@ -22,7 +22,10 @@ mod wallpaper;
 #[cfg(windows)]
 pub use desktop::{monitor_rect_of, pump_thread_messages, DesktopHost};
 #[cfg(windows)]
-pub use media::{capture_video_frame, enable_precise_timers, file_url, VideoEngine, VideoFrame};
+pub use media::{
+    capture_video_frame, detect_video_codec, enable_precise_timers, file_url, VideoEngine,
+    VideoFrame,
+};
 #[cfg(windows)]
 pub use monitors::{enumerate_monitors, MonitorInfo};
 #[cfg(windows)]
@@ -104,5 +107,9 @@ mod stubs {
         _at_ms: u64,
     ) -> Result<VideoFrame, PlatformError> {
         Err(PlatformError::Unsupported)
+    }
+
+    pub fn detect_video_codec(_path: &std::path::Path) -> Option<&'static str> {
+        None
     }
 }

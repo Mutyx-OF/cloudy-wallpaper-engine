@@ -26,3 +26,8 @@ Thumbs.db
 
 # Tauri generated schemas
 crates/wallpaper-ui/gen/schemas/
+
+# Bundled FFmpeg binary (about 105 MB; fetch script downloads it)
+crates/wallpaper-ui/binaries/ffmpeg.exe
+crates/wallpaper-ui/binaries/*.zip
+crates/wallpaper-ui/binaries/ffmpeg-*/

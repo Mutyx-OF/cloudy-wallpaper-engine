@@ -348,6 +348,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           if (disposed) return;
           setRotation(status);
         }),
+        api.onVideoConverting(() => {
+          if (disposed) return;
+          notify(
+            "info",
+            "Converting this HEVC video to H.264. This happens once; later launches play it right away.",
+          );
+        }),
       ]);
       unlisteners.push(...subs.map((fn) => () => fn()));
 

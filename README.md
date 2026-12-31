@@ -5,7 +5,7 @@ A beautiful, lightweight, free and open-source wallpaper engine for **Windows 10
 ![License: MIT](https://img.shields.io/badge/license-MIT-8b5cf6)
 ![Tauri 2](https://img.shields.io/badge/Tauri-2-22d3ee)
 
-> ⚠️ **Early preview (v0.1.1)** — static wallpapers, video wallpapers, library,
+> ⚠️ **Early preview (v0.1.2)** — static wallpapers, video wallpapers, library,
 > playlists, rotation and resource-aware pausing are working today. Animated
 > GIF wallpapers are still *planned*, not faked: the engine reports
 > `RenderError::Unavailable` for them until that backend lands.
@@ -22,7 +22,9 @@ A beautiful, lightweight, free and open-source wallpaper engine for **Windows 10
   behind the desktop icons (`Progman`/`WorkerW`), cropped to fill the screen.
   Play/pause/resume/stop, volume, mute, loop, playback speed (0.25×–4×) and a
   real **FPS cap** (Auto = every source frame, or 15–240 FPS). Recovers
-  automatically when Explorer restarts. (GIF/animated wallpapers: planned.)
+  automatically when Explorer restarts. **HEVC (H.265) videos** are converted
+  once to H.264 with the bundled FFmpeg and cached, because Windows has no
+  built-in HEVC decoder. (GIF/animated wallpapers: planned.)
 - **Discover** — the full live-wallpaper catalog from
   [livewallpapers4free.com](https://livewallpapers4free.com/)
   (all listing pages, cached for 6 hours), with search, category filters and
@@ -110,3 +112,10 @@ See [`TODO.md`](TODO.md) for the detailed list.
 ## License
 
 [MIT](LICENSE) © MutyX
+
+Bundled converter: [FFmpeg](https://ffmpeg.org) (GPLv3, gyan.dev essentials
+build). Its license text ships with the app as
+`binaries/FFMPEG-LICENSE.txt`. The binary is not in git because it is larger
+than GitHub's file limit; `npm run build` (or `node scripts/fetch-ffmpeg.mjs`)
+downloads and verifies it into `crates/wallpaper-ui/binaries/ffmpeg.exe` when
+it is missing.

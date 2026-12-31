@@ -114,10 +114,16 @@ fn next_wallpaper(app: &AppHandle) {
     };
 
     if let Some(id) = next {
-        match commands::apply_wallpaper(app.clone(), state, id, None) {
-            Ok(()) => tracing::debug!("applied next library wallpaper from tray"),
-            Err(err) => tracing::warn!(%err, "tray next wallpaper failed"),
-        }
+        // Apply on a worker thread: converting an HEVC video can take a while
+        // and must not block the tray message loop.
+        let app = app.clone();
+        std::thread::spawn(move || {
+            let state = app.state::<AppState>();
+            match commands::apply_wallpaper_inner(&app, &state, &id, None) {
+                Ok(()) => tracing::debug!("applied next library wallpaper from tray"),
+                Err(err) => tracing::warn!(%err, "tray next wallpaper failed"),
+            }
+        });
     }
 }
 

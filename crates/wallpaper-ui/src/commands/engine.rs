@@ -1,7 +1,9 @@
 //! Engine commands: applying wallpapers, playback control, volume/mute.
 
+use std::path::{Path, PathBuf};
+
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use wallpaper_core::{ActiveWallpaper, EngineStatus, PlaybackState, WallpaperKind};
 use wallpaper_renderer::ApplyRequest;
@@ -25,15 +27,48 @@ pub struct PlaybackSnapshot {
 /// Apply a wallpaper to one monitor (`None` = every monitor).
 ///
 /// Static wallpapers go through `IDesktopWallpaper`; rendered kinds (video,
-/// animated) go through the renderer host.
+/// animated) go through the renderer host. Runs on a worker thread so an
+/// HEVC conversion does not block the window.
 #[tauri::command]
-pub fn apply_wallpaper(
+pub async fn apply_wallpaper(
     app: AppHandle,
-    state: State<'_, AppState>,
     id: String,
     monitor: Option<String>,
 ) -> Result<(), CommandError> {
-    apply_wallpaper_inner(&app, &state, &id, monitor.as_deref())
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        apply_wallpaper_inner(&app, &state, &id, monitor.as_deref())
+    })
+    .await
+    .map_err(|err| CommandError::new(format!("apply failed: {err}")))?
+}
+
+/// Playable path for a video: HEVC files are converted once to H.264 because
+/// Windows cannot decode HEVC without the Microsoft Store extension.
+fn prepare_video_path(
+    app: &AppHandle,
+    state: &AppState,
+    path: &Path,
+) -> Result<PathBuf, CommandError> {
+    if !crate::transcode::needs_conversion(path) {
+        return Ok(path.to_path_buf());
+    }
+    let resource_dir = app.path().resource_dir().ok();
+    let ffmpeg = crate::transcode::find_ffmpeg(resource_dir.as_deref()).ok_or_else(|| {
+        CommandError::new(
+            "This video uses HEVC (H.265), which Windows cannot play. \
+             The bundled converter is missing; reinstall Cloudy Wallpaper Engine.",
+        )
+    })?;
+
+    let _guard = state
+        .transcode_lock
+        .lock()
+        .expect("transcode lock poisoned");
+    tracing::info!(path = %path.display(), "converting HEVC video to H.264 for playback");
+    let _ = app.emit("video-converting", ());
+    let cache_dir = state.paths.data_dir.join("converted");
+    crate::transcode::prepare(path, &cache_dir, &ffmpeg).map_err(CommandError::new)
 }
 
 /// Shared implementation so the rotation scheduler can apply wallpapers
@@ -65,6 +100,14 @@ pub(crate) fn apply_wallpaper_inner(
         )));
     }
 
+    // Videos that Windows cannot decode are converted to H.264 first; the
+    // playable file is the original for every other wallpaper.
+    let play_path = if entry.kind == WallpaperKind::Video {
+        prepare_video_path(app, state, &entry.path)?
+    } else {
+        entry.path.clone()
+    };
+
     // Targets: the chosen monitor, or every connected monitor.
     let monitors = windows_platform::enumerate_monitors()
         .map_err(|err| CommandError::new(format!("could not detect monitors: {err}")))?;
@@ -81,7 +124,7 @@ pub(crate) fn apply_wallpaper_inner(
     let request_for = |monitor: &str| ApplyRequest {
         wallpaper_id: entry.id.clone(),
         kind: entry.kind,
-        path: entry.path.clone(),
+        path: play_path.clone(),
         monitor: Some(monitor.to_string()),
         position: settings.wallpaper.default_position,
         volume: settings.wallpaper.default_volume,

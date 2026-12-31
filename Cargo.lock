@@ -4593,7 +4593,7 @@ dependencies = [
 
 [[package]]
 name = "wallpaper-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "thiserror 2.0.27",
@@ -4603,7 +4603,7 @@ dependencies = [
 
 [[package]]
 name = "wallpaper-library"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "image",
@@ -4618,7 +4618,7 @@ dependencies = [
 
 [[package]]
 name = "wallpaper-playlists"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "rand",
@@ -4632,7 +4632,7 @@ dependencies = [
 
 [[package]]
 name = "wallpaper-renderer"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "thiserror 2.0.27",
  "tracing",
@@ -4643,7 +4643,7 @@ dependencies = [
 
 [[package]]
 name = "wallpaper-settings"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "thiserror 2.0.27",
@@ -4653,7 +4653,7 @@ dependencies = [
 
 [[package]]
 name = "wallpaper-ui"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -5146,7 +5146,7 @@ dependencies = [
 
 [[package]]
 name = "windows-platform"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "thiserror 2.0.27",
  "tracing",
